@@ -12,6 +12,9 @@ receiving China Telecom IMS SMS on a dedicated `ims` PDN.
 > a local env file with the real SIM IMSI and a separately supplied engine; those
 > private values/artifacts are not included.
 
+See [`PROJECT-STATUS.md`](PROJECT-STATUS.md) for the final verified state,
+storage controls, Bark-forwarding scope and known limitations.
+
 **English TL;DR:** A U8+ can run the ordinary `ctlte` data PDN on CID 2 / `wan2`
 and an `ims` PDN on CID 1 / `wan1` at the same time. The stock firmware does not
 bring up the secondary interface's IPv6 automatically; this repo shows how to use
@@ -28,6 +31,10 @@ IMS engine itself is **not included** here — see [What is not included](#what-
   growth of the SMS table (the limit is adjustable at build time).
 - The boot wrapper truncates the active boot, engine and SMS logs when any grows
   past 32 KiB (`U10S_LOG_MAX_BYTES`), so logs cannot fill `/mnt/userdata`.
+- On the tested device, a private engine extension also forwarded each SMS to
+  Bark over HTTPS (POST JSON, TLS certificate validation). The engine/key are
+  not included; see [`docs/sms-forwarding.md`](docs/sms-forwarding.md) and
+  [`PROJECT-STATUS.md`](PROJECT-STATUS.md).
 - Automatic recovery after a reboot: the boot wrapper waits for the network, brings
   `wan1` up, configures IPv6 with the stock helper, and starts the IMS engine.
 - A small IPv6 watchdog that reconfigures `wan1` if its global address disappears.
@@ -39,6 +46,7 @@ IMS engine itself is **not included** here — see [What is not included](#what-
 | IMS engine binary/source (e.g. `u10s-ims.safe`) | The research engine is a derivative of [`atopos31/simctl`](https://github.com/atopos31/simctl). As of 2026-12-29 that repository has **no declared license**; no code or binaries from it are redistributed here. |
 | Full firmware, MTD/NOR images, NV configs | They contain device-specific identifiers and proprietary firmware. They would also expose personal data. |
 | `userdata`, `sms.db`, SMS logs, logs/status JSON | Contains IMEI/IMSI, phone numbers, SMS contents, network addresses and other personal data. |
+| Bark endpoint/key and final local archive | The endpoint includes a push credential; the complete archive contains the SMS DB, keys, engine source and firmware. |
 | Stock ZTE binaries/scripts | Not ours to redistribute. The boot wrapper calls the stock `/sbin/wan_ipv6.sh`; it is not copied here. |
 | Real device config (`u10s.env`) | Contains the SIM IMSI and possibly other personal data. Use `config/u10s.env.example`. |
 
@@ -46,6 +54,7 @@ IMS engine itself is **not included** here — see [What is not included](#what-
 
 ```text
 README.md
+PROJECT-STATUS.md          final status, validation, storage and limitations
 LICENSE                    MIT for this repository's original work
 NOTICE.md                  upstream attribution and license notes
 .gitignore
@@ -54,6 +63,7 @@ config/u10s.env.example    generic config template
 config/u10s.env.china-telecom.example
 docs/architecture.md       boot/network/IMS data flow
 docs/engine-requirements.md what the separately supplied IMS engine must do
+docs/sms-forwarding.md     optional Bark HTTPS forwarding notes (private engine)
 docs/research-notes.md     sanitized research findings and failed approaches
 docs/backup-and-recovery.md MTD backup / Trap recovery notes
 helpers/smsdb.c            optional SMS DB insert helper (stock sms.db schema)

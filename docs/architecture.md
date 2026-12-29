@@ -78,7 +78,8 @@ state already exists. See the safety notes before attempting to recreate it.
    global address and policy route. Because `cid=1 != default_cid=2`, it also
    installs `from <wan1-global> lookup 11` and a default route in table 11.
 5. Start a 20-second watchdog that re-runs step 3–4 if the global address on
-   `wan1` disappears.
+   `wan1` disappears. The same loop truncates the active boot/engine/SMS logs
+   when any exceeds `U10S_LOG_MAX_BYTES` (default 32768 bytes).
 6. Start the safe IMS engine with `--cid 1 --iface wan1` and restart it every
    10 seconds if it exits.
 
@@ -94,14 +95,20 @@ SIP MESSAGE over the IMS PDN
   → engine decodes 3GPP SMS (GSM 7-bit / UCS-2, concatenated parts)
   → engine logs [SMS RECEIVED!!]
   → helper (smsdb.so, built from helpers/smsdb.c) inserts a row into
-      /mnt/userdata/etc_rw/sms.db
+      /mnt/userdata/etc_rw/sms.db and keeps the newest 100 rows
+  → optional private engine extension: HTTPS POST JSON to Bark
   → stock Web SMS page reads that DB
 ```
 
 The helper deliberately mirrors the stock schema and checks for duplicate
-messages before inserting. The engine that forks `/bin/true` with
+messages before inserting. It also deletes rows older than the newest
+`SMSDB_KEEP_MAX` (default 100), so the SMS table cannot grow without bound.
+The engine that forks `/bin/true` with
 `LD_PRELOAD=/mnt/userdata/ims/smsdb.so` is part of the separately supplied engine;
 the helper's interface is described in [`helpers/README.md`](../helpers/README.md).
+The optional Bark forwarding path is described in
+[`sms-forwarding.md`](sms-forwarding.md); its implementation and key are not
+included.
 
 ## What the AKA path uses
 

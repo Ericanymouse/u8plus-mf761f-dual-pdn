@@ -27,6 +27,11 @@ u10s-ims.safe \
 The engine must be an ARMv7-compatible executable for the ZX297520V3 userland
 (on the tested device a static ARMv7 musl build).
 
+The private variant used on the tested device also accepted `--bark-url` and
+`--bark-test` for optional SMS forwarding; these flags are not required for the
+base SMS/IMS functionality and the public wrapper does not pass them. See
+[`sms-forwarding.md`](sms-forwarding.md).
+
 ## Required behavior
 
 1. **Never write PDP contexts.** The engine must not issue `AT+CGDCONT`,
@@ -60,6 +65,22 @@ The engine must be an ARMv7-compatible executable for the ZX297520V3 userland
 8. **Log/status paths** are supplied on the command line; the engine must create
    or update them. The boot wrapper captures stdout/stderr in
    `/mnt/userdata/ims/u10s_safe_run.log` by default.
+
+## Optional Bark forwarding (testing variant)
+
+The private engine variant tested in this project additionally had:
+
+```text
+--bark-url <https://api.day.app/<device-key>>   # optional, secret
+--bark-test                                     # send one test and exit
+```
+
+When implemented, forwarding should run after the SMS is safely inserted into
+`sms.db` and should use HTTPS with certificate and hostname verification. The
+tested variant used mbedTLS 2.28.8, TLS 1.2, an embedded UserTrust RSA root and
+a 4-second I/O timeout. The full URL/key must never be logged or committed.
+See [`sms-forwarding.md`](sms-forwarding.md) for the tested JSON shape,
+failure behavior and privacy caveats.
 
 ## Notes
 

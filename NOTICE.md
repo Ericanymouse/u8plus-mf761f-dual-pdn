@@ -27,6 +27,13 @@ Stock ZTE/飞猫 binaries, scripts and configuration keys referenced in the docs
 the property of their respective owners. They are described for interoperability
 and research; they are not redistributed.
 
+## External services
+
+- [Bark](https://github.com/Finb/Bark) is a third-party iOS push notification
+  service/app. No Bark client/server code, endpoint or device key is included in
+  this repository. The tested forwarding extension is described only in
+  [`docs/sms-forwarding.md`](docs/sms-forwarding.md).
+
 ## Original helper
 
 `helpers/smsdb.c` in this repository is the SMS-to-stock-database helper original

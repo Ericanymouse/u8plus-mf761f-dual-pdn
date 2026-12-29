@@ -75,6 +75,33 @@ intentionally omitted.
 - IPv4 and IPv6 internet continued to work on `wan2` while IMS was registered on
   `wan1`.
 
+## SMS forwarding research
+
+The goal was to carry the U8+ independently and still receive every SMS on an
+iPhone. The options evaluated were:
+
+- **ZeroTier on the U8+ itself:** not viable. The kernel has no `/dev/net/tun`
+  and no TUN module; the userland is uClibc 0.9.33 with no libstdc++; the device
+  has about 24 MB RAM and only a few hundred KiB free on `userdata`.
+- **Mac relay or local webhook to iMessage:** useful when the U8+ and Mac are on
+  the same LAN, but not for carrying the U8+ alone. Making the Mac reachable
+  would require a public relay or an additional carried gateway.
+- **Carrier-side SMS forwarding:** not a reliable general solution; the relevant
+  China Telecom services were retired.
+- **Direct HTTPS push:** the chosen approach. The U8+ is an outbound client and
+  posts to a third-party push service; it needs no public listener, no port
+  mapping and no Mac to be online.
+
+The test used Bark. A private engine variant added an HTTPS POST JSON path
+(mbedTLS TLS 1.2, certificate/hostname verification, embedded UserTrust root
+certificate, 4-second timeout). Test pushes and real inbound SMS were
+delivered on the device side. The implementation, endpoint and key are not
+published; see [`sms-forwarding.md`](sms-forwarding.md).
+
+Two storage controls followed the forwarding work: the SMS helper keeps only the
+newest 100 rows, and the boot wrapper truncates active logs above 32 KiB. These
+are implemented/documented in the public repository.
+
 ## Practical gotchas
 
 - `wan1` can be present but `DOWN` with no link-local address. Bring it up before
@@ -102,3 +129,6 @@ intentionally omitted.
 - The safe engine is not redistributed here because its upstream has no license.
 - No custom firmware/kernel is required for the working layout; only the stock
   rootfs scripts and the external engine + helper.
+- The tested Bark forwarding code is private for the same engine-license reason;
+  the public repository documents its interface and behavior but does not ship
+  the implementation.
