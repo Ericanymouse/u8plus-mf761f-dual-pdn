@@ -24,6 +24,8 @@ IMS engine itself is **not included** here — see [What is not included](#what-
 - Dedicated IMS IPv6 PDN on `wan1` (CID 1, `ims`).
 - User-space IMS registration and SMS reception; received messages are written to
   the stock `/mnt/userdata/etc_rw/sms.db`, so they appear in the stock Web SMS page.
+- The optional SMS DB helper keeps only the newest 100 rows, preventing unbounded
+  growth of the SMS table (the limit is adjustable at build time).
 - Automatic recovery after a reboot: the boot wrapper waits for the network, brings
   `wan1` up, configures IPv6 with the stock helper, and starts the IMS engine.
 - A small IPv6 watchdog that reconfigures `wan1` if its global address disappears.

@@ -1,5 +1,6 @@
 /*
- * smsdb.c - insert a received SMS into the stock U8+ SMS database.
+ * smsdb.c - insert a received SMS into the stock U8+ SMS database and keep
+ *           only the newest N rows.
  *
  * Copyright (c) 2026 Ericanymouse
  * SPDX-License-Identifier: MIT
@@ -12,7 +13,22 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifndef SMSDB_PATH
+#define SMSDB_PATH "/mnt/userdata/etc_rw/sms.db"
+#endif
+#ifndef SMSDB_KEEP_MAX
+#define SMSDB_KEEP_MAX 100
+#endif
+
+#define SMSDB_STR_(x) #x
+#define SMSDB_STR(x) SMSDB_STR_(x)
+
 static char input_buf[8192];
+
+static const char trim_sql[] =
+    "DELETE FROM sms WHERE id NOT IN "
+    "(SELECT id FROM sms ORDER BY id DESC LIMIT "
+    SMSDB_STR(SMSDB_KEEP_MAX) ")";
 
 static size_t slen(const char *s)
 {
@@ -144,7 +160,7 @@ __attribute__((constructor)) static void smsdb_init(void)
     for (const unsigned char *q = (const unsigned char *)text; *q; q++) {
         if (*q >= 0x80) { tpdcs = "8"; break; }
     }
-    if (sqlite3_open("/mnt/userdata/etc_rw/sms.db", &db) != SQLITE_OK) {
+    if (sqlite3_open(SMSDB_PATH, &db) != SQLITE_OK) {
         emit_err("smsdb: open failed: ", db ? sqlite3_errmsg(db) : "?");
         if (db) sqlite3_close(db);
         _exit(1);
@@ -209,6 +225,11 @@ __attribute__((constructor)) static void smsdb_init(void)
     st = NULL;
     if (rc != SQLITE_DONE) {
         emit_err("smsdb: insert step: ", sqlite3_errmsg(db));
+        sqlite3_close(db);
+        _exit(1);
+    }
+    if (sqlite3_exec(db, trim_sql, NULL, NULL, NULL) != SQLITE_OK) {
+        emit_err("smsdb: trim failed: ", sqlite3_errmsg(db));
         sqlite3_close(db);
         _exit(1);
     }
