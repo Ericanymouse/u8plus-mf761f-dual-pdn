@@ -1,0 +1,28 @@
+# Personal config and secrets
+.env
+u10s.env
+config/u10s.env
+secrets/
+
+# Device dumps, firmware and SMS data
+*.bin
+*.img
+*.mtd
+*.db
+*.sqlite
+*.sqlite3
+*.log
+u8-backup/
+backups/
+userdata/
+
+# Engine/helper binaries and build products (not distributed here)
+*.so
+*.o
+u10s-ims*
+smsdb.so
+
+# Editors / OS
+.DS_Store
+*.swp
+*.swo
